@@ -1,0 +1,13 @@
+# dataset (research-use licence, do not redistribute)
+data/
+third_party/
+
+# environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# training outputs
+checkpoints/
+*.pt
