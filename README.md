@@ -1,0 +1,45 @@
+# HDRNet as the tone-mapping stage of a mini camera Image Signal Processor (ISP)
+
+This is my simplified implementation of HDRNet, used as the tone-mapping stage of a small camera pipeline:
+
+RAW (DNG) → mini ISP → linear RGB → HDRNet → display image
+
+**Paper:** [Deep Bilateral Learning for Real-Time Image Enhancement](https://groups.csail.mit.edu/graphics/hdrnet/)
+by Michaël Gharbi, Jiawen Chen, Jonathan T. Barron, Samuel W. Hasinoff and Frédo Durand (SIGGRAPH 2017).
+
+The method and the dataset are theirs. If you want the reference implementation, see the authors' code:
+https://github.com/google/hdrnet
+
+HDRNet learns how a photo should look (brightness, contrast, shadows and highlights) from example pairs (pair of RAW photo and Expert C's edit of that photo) instead of classical tone mapping with a hand-written formula. It predicts local colour adjustments at low resolution and applies them to the full-resolution image, which makes it fast enough for phones.
+
+I'm developing and training on a MacBook (Apple M4 Pro) using PyTorch's MPS backend.
+
+Still a work in progress.
+
+
+### Phase 1: Data
+I use [MIT-Adobe FiveK](https://data.csail.mit.edu/graphics/fivek/) (Bychkovsky et al., CVPR 2011): 5,000 RAW photos, each retouched by 5 photographers.
+I picked 200 random photos and the edits of Expert C (one of the 5 photographers),, as in the HDRNet paper. One photographer means one consistent style to learn.
+The expert edits are 16-bit TIFFs in ProPhoto RGB. The dataset is not included in this repo (research-use licence).
+
+Inspecting one RAW file (a0357-NKIM_030.dng): the camera sensor gives one value per pixel, shape (2602, 3908), arranged in an RGGB Bayer pattern.
+
+
+### Phase 2: Mini ISP (in progress)
+- Black/white level normalisation: for that photo, the sensor reads about 1024 for no light and 13,600 when full. I map this range to [0, 1]. The per-channel black levels differ by at most 4 across all 200 photos, so I had to use their mean.
+
+## Limitations
+- Training on small dataset: only 200 photos (180 train / 20 test) because of time and laptop compute; the paper used thousands.
+- One expert's taste: the model is trained to imitate Expert C only, so a "good" model here means "close to style of Expert C", not objectively better.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install torch rawpy numpy opencv-python tqdm matplotlib tifffile
+git clone https://github.com/yuukicammy/mit-adobe-fivek-dataset.git third_party/mit-adobe-fivek-dataset
+python scripts/download_fivek.py --n 200
+```
+---
+Farzaneh Bakhshaei
