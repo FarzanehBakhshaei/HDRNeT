@@ -5,6 +5,10 @@ https://github.com/yuukicammy/mit-adobe-fivek-dataset (cloned into third_party/)
 
 Usage:
     python scripts/download_fivek.py --n 200 --out data/fivek
+    python scripts/download_fivek.py --n 200 --replace   # swap out non-2x2-Bayer RAWs
+
+The chosen photos are listed in <out>/names.txt; files rejected by --replace
+are listed in <out>/rejected.txt (and left on disk).
 """
 import argparse
 import json
@@ -13,6 +17,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+import rawpy
 from tqdm import tqdm
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,30 +42,15 @@ def fetch(url: str, dst: Path, retries: int = 3) -> None:
                 raise
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=200)
-    ap.add_argument("--out", type=Path, default=ROOT / "data/fivek")
-    ap.add_argument("--expert", default="c")
-    ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=4)
-    args = ap.parse_args()
-
-    meta = json.loads(META.read_text())
-    names = random.Random(args.seed).sample(sorted(meta), args.n)
-
-    (args.out / "dng").mkdir(parents=True, exist_ok=True)
-    (args.out / f"expert_{args.expert}").mkdir(parents=True, exist_ok=True)
-    (args.out / "names.txt").write_text("\n".join(names) + "\n")
-
+def download(names, meta, out: Path, expert: str, workers: int) -> list:
     jobs = []
     for name in names:
         urls = meta[name]["urls"]
-        jobs.append((urls["dng"], args.out / "dng" / f"{name}.dng"))
-        jobs.append((urls["tiff16"][args.expert], args.out / f"expert_{args.expert}" / f"{name}.tif"))
+        jobs.append((urls["dng"], out / "dng" / f"{name}.dng"))
+        jobs.append((urls["tiff16"][expert], out / f"expert_{expert}" / f"{name}.tif"))
 
     failed = []
-    with ThreadPoolExecutor(args.workers) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         futures = {pool.submit(fetch, url, dst): dst for url, dst in jobs}
         for fut in tqdm(as_completed(futures), total=len(futures), desc="files"):
             if fut.exception() is not None:
@@ -69,6 +59,65 @@ def main():
     print(f"done: {len(jobs) - len(failed)}/{len(jobs)} files")
     for name, err in failed:
         print("FAILED", name, err)
+    return failed
+
+
+def is_bayer_2x2(dng: Path) -> bool:
+    """True if the RAW is a plain mosaic with a 2x2 R/G/B/G tile."""
+    try:
+        with rawpy.imread(str(dng)) as raw:
+            pattern = raw.raw_pattern
+            return pattern is not None and pattern.shape == (2, 2) and raw.color_desc == b"RGBG"
+    except Exception:
+        return False
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--n", type=int, default=200)
+    ap.add_argument("--out", type=Path, default=ROOT / "data/fivek")
+    ap.add_argument("--expert", default="c")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--replace", action="store_true",
+                    help="replace photos that are not 2x2 Bayer with new random ones")
+    args = ap.parse_args()
+
+    meta = json.loads(META.read_text())
+    names_file = args.out / "names.txt"
+    rejected_file = args.out / "rejected.txt"
+    (args.out / "dng").mkdir(parents=True, exist_ok=True)
+    (args.out / f"expert_{args.expert}").mkdir(parents=True, exist_ok=True)
+
+    # keep an existing selection so reruns never change the dataset
+    if names_file.exists():
+        names = names_file.read_text().split()
+    else:
+        names = random.Random(args.seed).sample(sorted(meta), args.n)
+        names_file.write_text("\n".join(names) + "\n")
+
+    download(names, meta, args.out, args.expert, args.workers)
+    if not args.replace:
+        return
+
+    rejected = rejected_file.read_text().split() if rejected_file.exists() else []
+    pool = [m for m in sorted(meta) if m not in names and m not in rejected]
+    random.Random(args.seed + 1).shuffle(pool)
+
+    while True:
+        bad = [n for n in names if not is_bayer_2x2(args.out / "dng" / f"{n}.dng")]
+        if not bad:
+            break
+        print("not 2x2 Bayer, replacing:", bad)
+        rejected += bad
+        names = [n for n in names if n not in bad]
+        new = [pool.pop() for _ in bad]
+        names += new
+        download(new, meta, args.out, args.expert, args.workers)
+
+    names_file.write_text("\n".join(names) + "\n")
+    rejected_file.write_text("\n".join(rejected) + "\n")
+    print(f"{len(names)} photos in {names_file}, {len(rejected)} rejected in {rejected_file}")
 
 
 if __name__ == "__main__":
