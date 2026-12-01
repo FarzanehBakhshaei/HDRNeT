@@ -30,9 +30,18 @@ Inspecting one RAW file (a0357-NKIM_030.dng): the camera sensor gives one value 
 
 - Demosaicing: camera sensor measures only one colour per pixel (red, green or blue, in a Bayer pattern), but an image needs all three for each pixel. Demosaicing fills in the missing colours.
 I used the simplest method, 2×2 binning: each block of R, G, G, B becomes one RGB pixel, so the image becomes half the size, (2602, 3908) -> (1301, 1954, 3). It holds the R, (G+G)/2, and B values that were on that block.
-Result: the image is dark (linear, no gamma), green (no white balance) and sideways (portrait photo, orientation flag not applied yet).
+Result: the image is dark (linear, no gamma), green (no white balance) and sideways (portrait photo, orientation flag not applied yet)
+
 
 ![Demosaiced RAW before white balance and gamma](assets/phase2_demosaic.png)
+
+
+
+- White Balance: the sensor and the light give the image a colour tint (here green). A grey object should have equal R = G = B. So each channel is multiplied by its own multiplier, called gain, to make grey come out grey.
+I used the gains the camera stored in the RAW file (as-shot white balance), with green as the reference (gain 1.0).
+Result: the average colour of the image went from (R 0.11, G 0.24, B 0.19) to (R 0.244, G 0.244, B 0.246), so the green tint is gone and real colours, like the green traffic light, stay. The image is still dark (no gamma) and sideways (orientation not applied yet).
+
+![After white balance](assets/wb.png)
 
 
 ## Limitations

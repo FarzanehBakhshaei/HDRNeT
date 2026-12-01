@@ -13,7 +13,8 @@ def normalize_raw(raw) -> np.ndarray:
     return x
 
 def demosaic(x: np.ndarray, pattern: np.ndarray) -> np.ndarray:
-    """"""
+    """turns the one-colour-per-pixel Bayer mosaic into a full RGB image by collapsing every 2×2 block (R, G, G, B) into one pixel, 
+    with the two greens averaged. The image becomes half the size."""
     height, width = x.shape
     even_h = (height // 2) * 2 # to round down to an even number
     even_w = (width // 2) * 2
@@ -34,6 +35,14 @@ def demosaic(x: np.ndarray, pattern: np.ndarray) -> np.ndarray:
     rgb = np.stack([reds, green, blues], axis=-1) # put the new dimension last, which gives (1301, 1954, 3)     
     return rgb
 
+def white_balance(rgb: np.ndarray, wb) -> np.ndarray:
+    """multiplies the red, green and blue channel of every pixel by the gains the camera stored in the RAW file, 
+    so that grey things come out with R = G = B and the color tint disappears."""
+    gains = np.array(wb[:3], dtype=np.float32) #For R, G, B
+    rgb = rgb * gains # broadcasting
+    rgb = np.clip(rgb, 0, 1)
+    return rgb
+
 
 if __name__=="__main__": # test. so run this only when I start this file directly
     raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
@@ -41,9 +50,16 @@ if __name__=="__main__": # test. so run this only when I start this file directl
           "\nwhite: ", raw.camera_white_level_per_channel)
     x = normalize_raw(raw)
     rgb = demosaic(x, raw.raw_pattern)
+    wb_rgb = white_balance(rgb, raw.camera_whitebalance)
+
+    print("gains: ", raw.camera_whitebalance)
+    print("white balanced rgb: ", wb_rgb.dtype, wb_rgb.mean(axis=(0, 1))) # avg per channel
     #print("reds:", reds.shape, "greens:", greens[0].shape, "blues:", blues.shape)    
     print("rgb: ", rgb.shape, rgb.dtype)
+    
     output = (rgb*255).astype(np.uint8) # unit8 because 16 bits is too large for our scale
+    wb_output = (wb_rgb*255).astype(np.uint8)
+    
     cv2.imwrite("assets/phase2_demosaic.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    cv2.imwrite("assets/wb.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
     print(x.shape, x.dtype, x.min(), x.max())
-
