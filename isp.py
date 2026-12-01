@@ -43,23 +43,53 @@ def white_balance(rgb: np.ndarray, wb) -> np.ndarray:
     rgb = np.clip(rgb, 0, 1)
     return rgb
 
+def camera_to_srgb(rgb: np.ndarray, color_matrix) -> np.ndarray:
+    """ multiplies every pixel by the camera's 3×3 colour matrix, 
+    removing the colour that leaked between the overlapping filters 
+    and translating the camera's own RGB into standard sRGB, 
+    so colours look correct and vivid on a normal screen."""
+    color_matrix = color_matrix[:, :3]
+    rgb = rgb @ color_matrix.T # rgb is a row vector, color matrix has each channel in a column. alternatively: color_matrix @ rgb.T
+    rgb = np.clip(rgb, 0, 1)
+    return rgb
+
 
 if __name__=="__main__": # test. so run this only when I start this file directly
-    raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
+    #raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
+    #raw = rawpy.imread("data/fivek/dng/a0432-IMG_4895.dng")
+    #raw = rawpy.imread("data/fivek/dng/a1839-jmac_DSC1608.dng")
+    raw = rawpy.imread("data/fivek/dng/a0151-JI2E3955.dng")
+
     print("black: ", raw.black_level_per_channel,
           "\nwhite: ", raw.camera_white_level_per_channel)
     x = normalize_raw(raw)
     rgb = demosaic(x, raw.raw_pattern)
     wb_rgb = white_balance(rgb, raw.camera_whitebalance)
+    srgb = camera_to_srgb(wb_rgb, raw.color_matrix)
 
     print("gains: ", raw.camera_whitebalance)
     print("white balanced rgb: ", wb_rgb.dtype, wb_rgb.mean(axis=(0, 1))) # avg per channel
     #print("reds:", reds.shape, "greens:", greens[0].shape, "blues:", blues.shape)    
-    print("rgb: ", rgb.shape, rgb.dtype)
+    print("rgb: ", rgb.shape, rgb.dtype, srgb.mean(axis=(0, 1)))
     
     output = (rgb*255).astype(np.uint8) # unit8 because 16 bits is too large for our scale
     wb_output = (wb_rgb*255).astype(np.uint8)
+    srgb_output = (srgb*255).astype(np.uint8)
     
-    cv2.imwrite("assets/phase2_demosaic.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
-    cv2.imwrite("assets/wb.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/phase2_demosaic.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/wb.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/srgb_color_space.png", srgb_output[:, :, ::-1])
+    
+    #cv2.imwrite("assets/phase2_demosaic_image2.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/wb_image2.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/srgb_color_space_image2.png", srgb_output[:, :, ::-1])
+
+    #cv2.imwrite("assets/phase2_demosaic_image3.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/wb_image3.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/srgb_color_space_image3.png", srgb_output[:, :, ::-1])
+
+    cv2.imwrite("assets/phase2_demosaic_image4.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    cv2.imwrite("assets/wb_image4.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    cv2.imwrite("assets/srgb_color_space_image4.png", srgb_output[:, :, ::-1])
+                
     print(x.shape, x.dtype, x.min(), x.max())

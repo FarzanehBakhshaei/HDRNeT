@@ -43,6 +43,22 @@ Result: the average colour of the image went from (R 0.11, G 0.24, B 0.19) to (R
 
 ![After white balance](assets/wb.png)
 
+- Colour matrix: the camera's red, green and blue filters overlap, so some light leaks into the wrong channel and colours look washed out. Each camera stores a 3×3 matrix (color_matrix) that removes this leak and converts the camera's own RGB into standard sRGB.
+I multiply every pixel by this matrix. Each row sums to 1, so grey stays grey (the matrix does not bring back a colour tint which was solved in white balance).
+Result: The traffic light went from cyan-green to a purer green. The brown wall is a slightly warmer brown. Overall the difference is subtle, because this scene is mostly grey, and grey doesn't change. 
+
+![After color matrix](assets/srgb_color_space.png)
+
+
+On colourful photos the effect is bigger and colours get more vivid. In following photos the flowers turn clearly purple, the sky deeper blue and the boat more orange. The images are still dark, because gamma is not applied yet.
+
+
+| Demosaiced | White balanced | Colour matrix (sRGB) |
+|---|---|---|
+| ![](assets/phase2_demosaic_image2.png) | ![](assets/wb_image2.png) | ![](assets/srgb_color_space_image2.png) |
+| ![](assets/phase2_demosaic_image3.png) | ![](assets/wb_image3.png) | ![](assets/srgb_color_space_image3.png) |
+| ![](assets/phase2_demosaic_image4.png) | ![](assets/wb_image4.png) | ![](assets/srgb_color_space_image4.png) |
+
 
 ## Limitations
 - Training on small dataset: only 200 photos (180 train / 20 test) because I am fiting the model on my loptop; the paper used thousands.
