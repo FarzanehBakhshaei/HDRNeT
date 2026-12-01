@@ -2,7 +2,7 @@
 
 This is my simplified implementation of HDRNet, used as the tone-mapping stage of a small camera pipeline:
 
-RAW (DNG) → mini ISP → linear RGB → HDRNet → display image
+RAW (DNG) -> mini ISP -> linear RGB -> HDRNet -> display image
 
 **Paper:** [Deep Bilateral Learning for Real-Time Image Enhancement](https://groups.csail.mit.edu/graphics/hdrnet/)
 by Michaël Gharbi, Jiawen Chen, Jonathan T. Barron, Samuel W. Hasinoff and Frédo Durand (SIGGRAPH 2017).
@@ -18,7 +18,7 @@ Still a work in progress.
 
 
 ### Phase 1: Data
-I use [MIT-Adobe FiveK](https://data.csail.mit.edu/graphics/fivek/) (Bychkovsky et al., CVPR 2011): 5,000 RAW photos, each retouched by 5 photographers.
+I use [MIT-Adobe FiveK](https://data.csail.mit.edu/graphics/fivek/) (Bychkovsky et al., CVPR 2011): 5000 RAW photos, each retouched by 5 photographers.
 I picked 200 random photos and the edits of Expert C (one of the 5 photographers), as in the HDRNet paper. One photographer means one consistent style to learn.
 The expert edits are 16-bit TIFFs in ProPhoto RGB. The dataset is not included in this repo (research-use licence).
 
@@ -26,10 +26,10 @@ Inspecting one RAW file (a0357-NKIM_030.dng): the camera sensor gives one value 
 
 
 ### Phase 2: Mini ISP (in progress)
-- Black/white level normalisation: for that photo, the sensor reads about 1024 for no light and 13,600 when full. I map this range to [0, 1]. The per-channel black levels differ by at most 4 across all 200 photos, so I used their mean.
+- Black/white level normalisation: for that photo, the sensor reads about 1024 for no light and 13,600 when full. I map this range to [0, 1]. The per channel black levels differ by at most 4 across all 200 photos, so I used their mean.
 
 - Demosaicing: camera sensor measures only one colour per pixel (red, green or blue, in a Bayer pattern), but an image needs all three for each pixel. Demosaicing fills in the missing colours.
-I used the simplest method, 2×2 binning: each block of R, G, G, B becomes one RGB pixel, so the image becomes half the size, (2602, 3908) → (1301, 1954, 3). It holds the R, (G+G)/2, and B values that were on that block.
+I used the simplest method, 2×2 binning: each block of R, G, G, B becomes one RGB pixel, so the image becomes half the size, (2602, 3908) -> (1301, 1954, 3). It holds the R, (G+G)/2, and B values that were on that block.
 Result: the image is dark (linear, no gamma), green (no white balance) and sideways (portrait photo, orientation flag not applied yet).
 
 ![Demosaiced RAW before white balance and gamma](assets/phase2_demosaic.png)

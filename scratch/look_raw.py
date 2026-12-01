@@ -12,3 +12,17 @@ for row in raw_file.raw_pattern:
     for i in row:
         line = line + desc[i] + " "
     print([line])
+
+# print tags for several photos
+names = open("data/fivek/names.txt").read().split()
+for i in range(5):
+    path = "data/fivek/dng/" + names[i] + ".dng"
+    raw_file = rawpy.imread(path)
+    print(names[i])
+    print(", black level ", raw_file.black_level_per_channel)
+    print(", white level ", raw_file.camera_white_level_per_channel)
+    print(", bayer pattern ", raw_file.raw_pattern)
+    print(", white balance gains ", raw_file.camera_whitebalance)
+    print(", orientation", raw_file.sizes.flip)
+
+    
