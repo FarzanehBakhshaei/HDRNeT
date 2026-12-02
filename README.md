@@ -49,7 +49,6 @@ Result: The sky went from grey to a purpleish. The brown wall is a slightly warm
 
 ![After color matrix](assets/srgb_color_space.png)
 
-
 On colourful photos the effect is bigger and colours get more vivid. In following photos the flowers turn clearly purple, the sky deeper blue and the boat more orange. The images are still dark, because gamma is not applied yet.
 
 
@@ -59,6 +58,10 @@ On colourful photos the effect is bigger and colours get more vivid. In followin
 | ![](assets/phase2_demosaic_image3.png) | ![](assets/wb_image3.png) | ![](assets/srgb_color_space_image3.png) |
 | ![](assets/phase2_demosaic_image4.png) | ![](assets/wb_image4.png) | ![](assets/srgb_color_space_image4.png) |
 
+
+- Orientation: camera sensors are fixed in the camera, so a portrait photo is saved lying on its side. The camera does not rotate the pixels; it only saves a flag in the RAW file that says how the image should be rotated. I used this flag and rotated the images.
+
+![After orientation](assets/upright.png)
 
 ## Limitations
 - Training on small dataset: only 200 photos (180 train / 20 test) because I am fiting the model on my loptop; the paper used thousands.
