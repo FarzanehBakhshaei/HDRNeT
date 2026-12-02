@@ -53,12 +53,17 @@ def camera_to_srgb(rgb: np.ndarray, color_matrix) -> np.ndarray:
     rgb = np.clip(rgb, 0, 1)
     return rgb
 
+def orient(rgb: np.ndarray, flip: int) -> np.ndarray:
+    """Rotate the image upright if the flip is 6, 5, or 3 (0 is for already upright)"""
+    dic = {0:0, 6:-1, 5:1, 3:2} # to map image flip number to np rotate k times
+    k = dic[flip]
+    return np.rot90(rgb, k)
 
 if __name__=="__main__": # test. so run this only when I start this file directly
-    #raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
+    raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
     #raw = rawpy.imread("data/fivek/dng/a0432-IMG_4895.dng")
     #raw = rawpy.imread("data/fivek/dng/a1839-jmac_DSC1608.dng")
-    raw = rawpy.imread("data/fivek/dng/a0151-JI2E3955.dng")
+    #raw = rawpy.imread("data/fivek/dng/a0151-JI2E3955.dng")
 
     print("black: ", raw.black_level_per_channel,
           "\nwhite: ", raw.camera_white_level_per_channel)
@@ -66,20 +71,24 @@ if __name__=="__main__": # test. so run this only when I start this file directl
     rgb = demosaic(x, raw.raw_pattern)
     wb_rgb = white_balance(rgb, raw.camera_whitebalance)
     srgb = camera_to_srgb(wb_rgb, raw.color_matrix)
+    upright = orient(srgb, raw.sizes.flip)
 
     print("gains: ", raw.camera_whitebalance)
     print("white balanced rgb: ", wb_rgb.dtype, wb_rgb.mean(axis=(0, 1))) # avg per channel
     #print("reds:", reds.shape, "greens:", greens[0].shape, "blues:", blues.shape)    
     print("rgb: ", rgb.shape, rgb.dtype, srgb.mean(axis=(0, 1)))
+    print("flip: ", raw.sizes.flip, " before: ", srgb.shape, " after: ", upright.shape)
     
     output = (rgb*255).astype(np.uint8) # unit8 because 16 bits is too large for our scale
     wb_output = (wb_rgb*255).astype(np.uint8)
     srgb_output = (srgb*255).astype(np.uint8)
+    upright_output = (upright*255).astype(np.uint8)
     
     #cv2.imwrite("assets/phase2_demosaic.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
     #cv2.imwrite("assets/wb.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
     #cv2.imwrite("assets/srgb_color_space.png", srgb_output[:, :, ::-1])
-    
+    cv2.imwrite("assets/upright.png", upright_output[:, :, ::-1])
+
     #cv2.imwrite("assets/phase2_demosaic_image2.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
     #cv2.imwrite("assets/wb_image2.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
     #cv2.imwrite("assets/srgb_color_space_image2.png", srgb_output[:, :, ::-1])
@@ -88,8 +97,8 @@ if __name__=="__main__": # test. so run this only when I start this file directl
     #cv2.imwrite("assets/wb_image3.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
     #cv2.imwrite("assets/srgb_color_space_image3.png", srgb_output[:, :, ::-1])
 
-    cv2.imwrite("assets/phase2_demosaic_image4.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
-    cv2.imwrite("assets/wb_image4.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
-    cv2.imwrite("assets/srgb_color_space_image4.png", srgb_output[:, :, ::-1])
+    #cv2.imwrite("assets/phase2_demosaic_image4.png", output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/wb_image4.png", wb_output[:, :, ::-1]) # flip RGB to BGR with ::-1
+    #cv2.imwrite("assets/srgb_color_space_image4.png", srgb_output[:, :, ::-1])
                 
     print(x.shape, x.dtype, x.min(), x.max())

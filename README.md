@@ -45,7 +45,7 @@ Result: the average colour of the image went from (R 0.11, G 0.24, B 0.19) to (R
 
 - Colour matrix: the camera's red, green and blue filters overlap, so some light leaks into the wrong channel and colours look washed out. Each camera stores a 3×3 matrix (color_matrix) that removes this leak and converts the camera's own RGB into standard sRGB.
 I multiply every pixel by this matrix. Each row sums to 1, so grey stays grey (the matrix does not bring back a colour tint which was solved in white balance).
-Result: The traffic light went from cyan-green to a purer green. The brown wall is a slightly warmer brown. Overall the difference is subtle, because this scene is mostly grey, and grey doesn't change. 
+Result: The sky went from grey to a purpleish. The brown wall is a slightly warmer brown. Overall the difference is subtle, because this scene is mostly grey, and grey doesn't change. 
 
 ![After color matrix](assets/srgb_color_space.png)
 
