@@ -59,7 +59,7 @@ On colourful photos the effect is bigger and colours get more vivid. In followin
 | ![](assets/phase2_demosaic_image4.png) | ![](assets/wb_image4.png) | ![](assets/srgb_color_space_image4.png) |
 
 
-- Orientation: camera sensors are fixed in the camera, so a portrait photo is saved lying on its side. The camera does not rotate the pixels; it only saves a flag in the RAW file that says how the image should be rotated. I used this flag and rotated the images.
+- Orientation: camera sensors are fixed in the camera body, so a portrait photo is saved lying on its side. The camera does not rotate the pixels; it only saves a flag in the RAW file that says how the image should be rotated. I used this flag and rotated the images.
 
 ![After orientation](assets/upright.png)
 
