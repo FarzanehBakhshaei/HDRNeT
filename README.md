@@ -45,7 +45,7 @@ Result: the average colour of the image went from (R 0.11, G 0.24, B 0.19) to (R
 
 - Colour matrix: the camera's red, green and blue filters overlap, so some light leaks into the wrong channel and colours look washed out. Each camera stores a 3×3 matrix (color_matrix) that removes this leak and converts the camera's own RGB into standard sRGB.
 I multiply every pixel by this matrix. Each row sums to 1, so grey stays grey (the matrix does not bring back a colour tint which was solved in white balance).
-Result: The sky went from grey to a purpleish. The brown wall is a slightly warmer brown. Overall the difference is subtle, because this scene is mostly grey, and grey doesn't change. 
+Result: The sky went from grey to a purpleish. The hill is a slightly warmer brown. Overall the difference is subtle, because this scene is mostly grey, and grey doesn't change. 
 
 ![After color matrix](assets/srgb_color_space.png)
 
@@ -62,6 +62,17 @@ On colourful photos the effect is bigger and colours get more vivid. In followin
 - Orientation: camera sensors are fixed in the camera body, so a portrait photo is saved lying on its side. The camera does not rotate the pixels; it only saves a flag in the RAW file that says how the image should be rotated. I used this flag and rotated the images.
 
 ![After orientation](assets/upright.png)
+
+
+### Phase 3: Expert C targets
+
+- Expert C's photos are saved in a different colour space than my mini ISP output (ProPhoto RGB vs sRGB). I converted them to sRGB, the same colour space as my ISP output, so the two can be compared pixel by pixel.
+Result: next to each other they show what HDRNet has to learn. My output is dark (linear without considering gamma), Expert C's is bright.
+
+| My mini ISP output (linear) | Expert C (target) |
+|---|---|
+| ![](assets/upright.png) | ![](assets/expert_c.png) |
+
 
 ## Limitations
 - Training on small dataset: only 200 photos (180 train / 20 test) because I am fiting the model on my loptop; the paper used thousands.
