@@ -5,7 +5,8 @@ https://github.com/yuukicammy/mit-adobe-fivek-dataset (cloned into third_party/)
 
 Usage:
     python scripts/download_fivek.py --n 200 --out data/fivek
-    python scripts/download_fivek.py --n 200 --replace   # swap out non-2x2-Bayer RAWs
+    python scripts/download_fivek.py --n 200 --replace   # swap out RAWs that are not 2x2 Bayer
+                                                         # or whose crop/orientation differs from the expert's
 
 The chosen photos are listed in <out>/names.txt; files rejected by --replace
 are listed in <out>/rejected.txt (and left on disk).
@@ -72,6 +73,45 @@ def is_bayer_2x2(dng: Path) -> bool:
         return False
 
 
+def dng_crop_size(dng: Path):
+    """(width, height) of the DNG's DefaultCropSize tag, or None if missing."""
+    import tifffile
+    with tifffile.TiffFile(str(dng)) as tif:
+        for page in list(tif.pages[0].pages or []) + [tif.pages[0]]:
+            tags = {t.name: t.value for t in page.tags.values()}
+            if tags.get("NewSubfileType", 1) == 0 and "DefaultCropSize" in tags:
+                v = tags["DefaultCropSize"]
+                if len(v) == 4:  # rationals: (num, den, num, den)
+                    return round(v[0] / v[1]), round(v[2] / v[3])
+                return round(v[0]), round(v[1])
+    return None
+
+
+def crop_matches_expert(dng: Path, tif: Path) -> bool:
+    """True if the DNG crop (after rotation) has exactly the expert image's size."""
+    import tifffile
+    try:
+        size = dng_crop_size(dng)
+        with rawpy.imread(str(dng)) as raw:
+            flip = raw.sizes.flip
+        with tifffile.TiffFile(str(tif)) as t:
+            eh, ew = t.pages[0].shape[:2]
+    except Exception:
+        return False
+    if size is None:
+        return False
+    w, h = size
+    if flip in (5, 6):
+        w, h = h, w
+    return (w, h) == (ew, eh)
+
+
+def is_valid(name: str, out: Path, expert: str) -> bool:
+    dng = out / "dng" / f"{name}.dng"
+    tif = out / f"expert_{expert}" / f"{name}.tif"
+    return is_bayer_2x2(dng) and crop_matches_expert(dng, tif)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=200)
@@ -105,10 +145,10 @@ def main():
     random.Random(args.seed + 1).shuffle(pool)
 
     while True:
-        bad = [n for n in names if not is_bayer_2x2(args.out / "dng" / f"{n}.dng")]
+        bad = [n for n in names if not is_valid(n, args.out, args.expert)]
         if not bad:
             break
-        print("not 2x2 Bayer, replacing:", bad)
+        print("not 2x2 Bayer or crop/orientation differs from expert, replacing:", bad)
         rejected += bad
         names = [n for n in names if n not in bad]
         new = [pool.pop() for _ in bad]
