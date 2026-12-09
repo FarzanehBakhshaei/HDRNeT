@@ -36,14 +36,14 @@ def resize_to_height(img, height):
 
 
 def orientation_figure(name="a2165-LS051026_day_3_arrive46"):
-    """our ISP output (rotated by the RAW flag) next to Expert C: the flag says upright, Expert C rotated it by hand."""
+    """my ISP output (rotated by the RAW flag) next to Expert C: the flag says upright, Expert C rotated it by hand."""
     raw = rawpy.imread(str(ROOT / f"data/fivek/dng/{name}.dng"))
-    ours = to_bgr8(isp.orient(isp_image(raw), raw.sizes.flip))
+    mine = to_bgr8(isp.orient(isp_image(raw), raw.sizes.flip))
     expert = (load_expert(str(ROOT / f"data/fivek/expert_c/{name}.tif")) * 255).astype(np.uint8)[:, :, ::-1]
 
     height = 500
     gap = np.full((height, 20, 3), 255, np.uint8)
-    figure = cv2.hconcat([resize_to_height(ours, height), gap, resize_to_height(expert, height)])
+    figure = cv2.hconcat([resize_to_height(mine, height), gap, resize_to_height(expert, height)])
     cv2.imwrite(str(ORIENTATION_FIGURE), figure)
 
 

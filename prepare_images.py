@@ -7,7 +7,7 @@ import rawpy
 import isp
 
 def load_expert(image_path: str) -> np.ndarray:
-    """reads Expert C's ProPhoto TIFF and converts it into the sRGB colour space and gamma the same form as our pipeline's final output, so later the two can be compared pixel by pixel."""
+    """reads Expert C's ProPhoto TIFF and converts it into the sRGB colour space and gamma the same form as my pipeline's final output, so later the two can be compared pixel by pixel."""
     #img = cv2.imread(image_path, cv2.IMREAD_UNCHANGED) # keep 6 bit
     #img = img[:, :, ::-1] # BGR to RGB
     img = tifffile.imread(image_path)
@@ -21,21 +21,36 @@ def load_expert(image_path: str) -> np.ndarray:
 
 def crop_to_expert(rgb: np.ndarray, origin, size) -> np.ndarray:
     """cuts the demosaiced image down to the same area of the scene that Expert C's photo shows. 
-    The DNG file stores that area as a crop tag. Our image has a few extra pixels at the edges. 
-    The reolution missmatch of our image and expert C's image will be fixed in another func. """
+    The DNG file stores that area as a crop tag. My image has a few extra pixels at the edges. 
+    The resolution mismatch of my image and expert C's image will be fixed in another func. """
     x, y = origin
     w, h = size
     rgb = rgb[y//2:(y+h)//2, x//2:(x+w)//2] # halved because of the binning
     return rgb
 
+def resize_pairs(myImage: np.ndarray, expertImg: np.ndarray, length: int=512):
+    """shrinks both my isp output image and expert C's image by interpolating using cv2.INTER_AREA which averages all the pixels into one pixel."""
+    h, w = expertImg.shape[:2]
+    scale = length / max(h, w) # 512/3888 = 0.13
+    size = (round(w*scale), round(h*scale))
+    myImage_small = cv2.resize(myImage, size, interpolation=cv2.INTER_AREA)
+    expertImg_small = cv2.resize(expertImg, size, interpolation=cv2.INTER_AREA)
+    return myImage_small, expertImg_small
 
 if __name__ == "__main__":
     expert = load_expert("data/fivek/expert_c/a0357-NKIM_030.tif")
     print(expert.shape, expert.dtype, expert.min(), expert.max())
-    out = (expert * 255).astype(np.uint8)
-    cv2.imwrite("assets/expert_c.png", out[:, :, ::-1])
+    expert_to_png = (expert * 255).astype(np.uint8)
+    cv2.imwrite("assets/expert_c.png", expert_to_png[:, :, ::-1])
 
     raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
     rgb = isp.demosaic(isp.normalize_raw(raw), raw.raw_pattern)
     origin, size = read_dng_crop("data/fivek/dng/a0357-NKIM_030.dng")
-    print("cropped:", crop_to_expert(rgb, origin, size).shape) # should be halved because of binning
+    cropped = crop_to_expert(rgb, origin, size)
+    print("cropped:", cropped.shape) # should be halved because of binning
+
+    rgb = isp.white_balance(cropped, raw.camera_whitebalance)
+    rgb = isp.camera_to_srgb(rgb, raw.color_matrix)
+    rgb = isp.orient(rgb, raw.sizes.flip)
+    mine_small, expert_small = resize_pairs(rgb, expert)
+    print("resized:", mine_small.shape, expert_small.shape)

@@ -17,5 +17,3 @@ M3 = np.array([[ 3.2404542, -1.5371385, -0.4985314],
 
 # linearProPhoto_XYZ(D50) -> XYZ(D50)_XYZ (D65) -> XYZ(D65)_linearSRGB
 PROPHOTO_TO_SRGB_MATRIX = (M3 @ M2 @ M1).astype(np.float32)
-
-

@@ -8,7 +8,7 @@ def normalize_raw(raw) -> np.ndarray:
     x = x.astype(np.float32) # uint16 to float32
     black = float(np.mean(raw.black_level_per_channel)) # float because MPS doesn't support float64 
     white = float(np.mean(raw.camera_white_level_per_channel))
-    x = (x - black) / (white - black) # normalize: Every camera has different black and white levels, but we want all images on the same scale: 0 = no light, 1 = full
+    x = (x - black) / (white - black) # normalize: Every camera has different black and white levels, but I want all images on the same scale: 0 = no light, 1 = full
     x = np.clip(x, 0, 1) # in case it goes negative
     return x
 
@@ -79,7 +79,7 @@ if __name__=="__main__": # test. so run this only when I start this file directl
     print("rgb: ", rgb.shape, rgb.dtype, srgb.mean(axis=(0, 1)))
     print("flip: ", raw.sizes.flip, " before: ", srgb.shape, " after: ", upright.shape)
     
-    output = (rgb*255).astype(np.uint8) # unit8 because 16 bits is too large for our scale
+    output = (rgb*255).astype(np.uint8) # uint8 because 16 bits is too large for my scale
     wb_output = (wb_rgb*255).astype(np.uint8)
     srgb_output = (srgb*255).astype(np.uint8)
     upright_output = (upright*255).astype(np.uint8)
