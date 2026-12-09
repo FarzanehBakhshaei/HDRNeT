@@ -57,6 +57,7 @@ if __name__ == "__main__":
     expert = load_expert("data/fivek/expert_c/a0357-NKIM_030.tif")
     print(expert.shape, expert.dtype, expert.min(), expert.max())
     expert_to_png = (expert * 255).astype(np.uint8)
+    expert_to_png = cv2.resize(expert_to_png, (1301, 1954))
     cv2.imwrite("assets/expert_c.png", expert_to_png[:, :, ::-1])
 
     raw = rawpy.imread("data/fivek/dng/a0357-NKIM_030.dng")
