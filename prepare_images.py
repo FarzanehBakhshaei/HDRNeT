@@ -37,6 +37,22 @@ def resize_pairs(myImage: np.ndarray, expertImg: np.ndarray, length: int=512):
     expertImg_small = cv2.resize(expertImg, size, interpolation=cv2.INTER_AREA)
     return myImage_small, expertImg_small
 
+def make_pair(name: str):
+    """runs my ISP on the DNG and loads Expert C, both resized; then returns them"""
+    expert = load_expert(f"data/fivek/expert_c/{name}.tif")
+    
+    raw = rawpy.imread(f"data/fivek/dng/{name}.dng")
+    # crop, orient, resize
+    img = isp.demosaic(isp.normalize_raw(raw), raw.raw_pattern)
+    origin, size = read_dng_crop(f"data/fivek/dng/{name}.dng")
+    cropped = crop_to_expert(img, origin, size)    
+    img = isp.white_balance(cropped, raw.camera_whitebalance)
+    img = isp.camera_to_srgb(img, raw.color_matrix)
+    img = isp.orient(img, raw.sizes.flip)
+    img_small, expert_small = resize_pairs(img, expert)
+    
+    return img_small, expert_small
+
 if __name__ == "__main__":
     expert = load_expert("data/fivek/expert_c/a0357-NKIM_030.tif")
     print(expert.shape, expert.dtype, expert.min(), expert.max())
@@ -52,5 +68,8 @@ if __name__ == "__main__":
     rgb = isp.white_balance(cropped, raw.camera_whitebalance)
     rgb = isp.camera_to_srgb(rgb, raw.color_matrix)
     rgb = isp.orient(rgb, raw.sizes.flip)
-    mine_small, expert_small = resize_pairs(rgb, expert)
-    print("resized:", mine_small.shape, expert_small.shape)
+    img_small, expert_small = resize_pairs(rgb, expert)
+    print("resized:", img_small.shape, expert_small.shape)
+
+    img_s, expert_s = make_pair("a0357-NKIM_030")
+    print("make_pair: ", img_s.shape, expert_s.shape)
