@@ -83,7 +83,7 @@ Result: both are much brighter than my linear ISP output. Clip blows the sky out
 | My ISP output (linear) | Clip | Reinhard | Expert C (target) |
 |---|---|---|---|
 | <img src="assets/upright.png" width="170"> | <img src="assets/clip_tonemap.png" width="170"> | <img src="assets/reinhard_tonemap.png" width="170"> | <img src="assets/expert_c.png" width="170"> |
-| dark: linear light, no tone mapping | brighter, but the bright sky is white and lost details | sky keeps some detail, but the image looks grey | bright, while keeping warm colours and the sky has clouds |
+| dark, no tone mapping | bright sky clipped to white | sky keeps details, but the image looks grey | bright, kept warm colours, clouds visible|
 
 ## Limitations
 - Training on small dataset: only 200 photos (180 train / 20 test) because I am fiting the model on my loptop; the paper used thousands.
