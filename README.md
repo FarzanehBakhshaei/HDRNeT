@@ -74,6 +74,17 @@ Result: next to each other they show what HDRNet has to learn. My output is dark
 | ![](assets/upright.png) | ![](assets/expert_c.png) |
 
 
+### Phase 4: Classical tone mapping (clipping and Reinhard baselines)
+- Tone mapping squeezes the big brightness range of a real scene into the small range which our screens can show. Classical methods use one fixed curve for every pixel (global tone mapping). Global tone mapping applys the same curve to every pixel to map the scene's brightness range into the range a screen can show. A pixel's output depends only on its own value, not on where it is or what surrounds it. Its opposite, local tone mapping can treat the same value differently depending on the neighbourhood, e.g. brighten a value in a shadow but keep it in the sky. That's what HDRNet wants to do.
+
+For these two baselines of global tone mapping, I applied exposure: I scale the pixels colors so the average brightness of the image (using geometry mean) becomes mid-grey (0.18). Then two curves are applied to compare the baselines: clip everything to 0 and 1 (baseline 1), or Reinhard's x / (1 + x), which squeezes bright values smoothly below 1 (baseline 2). Gamma is applied last.
+Result: both are much brighter than my linear ISP output. Clip blows the sky out to white; Reinhard keeps some sky detail but looks flat. One curve for all pixels can't do both, which is why HDRNet makes local decisions.
+
+| My ISP output (linear) | Clip | Reinhard | Expert C (target) |
+|---|---|---|---|
+| ![](assets/upright.png) | ![](assets/clip_tonemap.png) | ![](assets/reinhard_tonemap.png) | ![](assets/expert_c.png) |
+| dark: linear light, no tone mapping | brighter, but the bright sky is white and lost details | sky keeps some detail, but the image looks grey | bright, while keeping warm colours and the sky has clouds |
+
 ## Limitations
 - Training on small dataset: only 200 photos (180 train / 20 test) because I am fiting the model on my loptop; the paper used thousands.
 - One expert's taste: the model is trained to imitate Expert C only, so a "good" model here means "close to style of Expert C", not objectively better.
