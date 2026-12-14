@@ -80,7 +80,9 @@ Result: next to each other they show what HDRNet has to learn. My output is dark
 For these two baselines of global tone mapping, I applied exposure: I scale the pixels colors so the average brightness of the image (using geometry mean) becomes mid-grey (0.18). Then two curves are applied to compare the baselines: clip everything to 0 and 1 (baseline 1), or Reinhard's x / (1 + x), which squeezes bright values smoothly below 1 (baseline 2). Gamma is applied last.
 Result: both are much brighter than my linear ISP output. Clip blows the sky out to white; Reinhard keeps some sky detail but looks flat. One curve for all pixels can't do both, which is why HDRNet makes local decisions.
 
-| <img src="assets/upright.png" width="200"> | <img src="assets/clip_tonemap.png" width="200"> | <img src="assets/reinhard_tonemap.png" width="200"> | <img src="assets/expert_c.png" width="200"> |
+| My ISP output (linear) | Clip | Reinhard | Expert C (target) |
+|---|---|---|---|
+| <img src="assets/upright.png" width="170"> | <img src="assets/clip_tonemap.png" width="170"> | <img src="assets/reinhard_tonemap.png" width="170"> | <img src="assets/expert_c.png" width="170"> |
 | dark: linear light, no tone mapping | brighter, but the bright sky is white and lost details | sky keeps some detail, but the image looks grey | bright, while keeping warm colours and the sky has clouds |
 
 ## Limitations
